@@ -26,7 +26,7 @@ extension NCAppBranding {
 
     @objc
     static func userAgent() -> String {
-        return "Mozilla/5.0 (iOS) Nextcloud-Talk v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] ?? "Unknown")"
+        return "Mozilla/5.0 (iOS) Nextcloud-Talk v25.1.0"
     }
 
     @objc

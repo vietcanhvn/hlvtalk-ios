@@ -35,6 +35,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate, PKPushRegistryDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         NCNetworkReachability.shared.startMonitoring()
 
+        #if DEBUG && targetEnvironment(simulator)
+        // HLV: simulator-only hook for store screenshots (HLV_OPEN_ROOM=<token>)
+        if let token = ProcessInfo.processInfo.environment["HLV_OPEN_ROOM"] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                if let comps = NSURLComponents(string: "hlvtalk://open-conversation?server=https://nex.xemthem.link&user=reviewer&withRoomToken=\(token)") {
+                    NCUserInterfaceController.sharedInstance().presentChatForURL(comps)
+                }
+            }
+        }
+        #endif
+
         NCNotificationController.sharedInstance().requestAuthorization()
 
         application.registerForRemoteNotifications()
