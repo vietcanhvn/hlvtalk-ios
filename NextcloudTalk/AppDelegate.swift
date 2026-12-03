@@ -228,8 +228,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate, PKPushRegistryDelegate {
         }
 
         normalPushToken = self.string(withDeviceToken: deviceToken)
+        NCLog.log("HLV: received normal push token")
         self.checkForPushNotificationSubscription()
         self.registerInteractivePushNotification()
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NCLog.log("HLV: failed to register for remote notifications: \(error.localizedDescription)")
     }
 
     private func registerInteractivePushNotification() {
@@ -308,6 +313,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, PKPushRegistryDelegate {
         }
 
         pushKitToken = self.string(withDeviceToken: credentials.token)
+        NCLog.log("HLV: received PushKit token")
         self.checkForPushNotificationSubscription()
     }
 
