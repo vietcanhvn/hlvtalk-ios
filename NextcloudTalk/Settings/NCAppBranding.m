@@ -21,19 +21,19 @@ typedef enum NCTextColorStyle {
 
 #pragma mark - App configuration
 
-NSString * const talkAppName = @"Nextcloud Talk";
-NSString * const filesAppName = @"Nextcloud";
-NSString * const copyright = @"© 2026 Nextcloud GmbH";
-NSString * const bundleIdentifier = @"com.nextcloud.Talk";
-NSString * const groupIdentifier = @"group.com.nextcloud.Talk";
-NSString * const appsGroupIdentifier = @"group.com.nextcloud.apps";
+NSString * const talkAppName = @"HLVTalk";
+NSString * const filesAppName = @"HLVFile";
+NSString * const copyright = @"© 2026 HaiLua.VIP · based on Nextcloud Talk (GPLv3)";
+NSString * const bundleIdentifier = @"vip.hailua.talk";
+NSString * const groupIdentifier = @"group.vip.hailua.talk";
+NSString * const appsGroupIdentifier = @"group.vip.hailua.apps";
 NSString * const pushNotificationServer = @"https://push-notifications.nextcloud.com";
 NSString * const privacyURL = @"https://nextcloud.com/privacy";
-BOOL const isBrandedApp = NO;
-BOOL const multiAccountEnabled = YES;
-BOOL const useAppsGroup = YES;
-BOOL const forceDomain = NO;
-NSString * const domain = nil;
+BOOL const isBrandedApp = YES;
+BOOL const multiAccountEnabled = NO;
+BOOL const useAppsGroup = NO;
+BOOL const forceDomain = YES;
+NSString * const domain = @"https://nex.xemthem.link";
 NSString * const appAlternateVersion = @"";
 
 + (NSString *)getAppVersionString
@@ -48,10 +48,10 @@ NSString * const appAlternateVersion = @"";
 
 #pragma mark - Theming
 
-NSString * const brandColorHex = @"#0082C9";
+NSString * const brandColorHex = @"#207184";
 NSString * const brandTextColorHex = @"#FFFFFF";
 BOOL const customNavigationLogo = NO;
-BOOL const useServerThemimg = YES;
+BOOL const useServerThemimg = NO;
 
 + (UIColor *)brandColor
 {
