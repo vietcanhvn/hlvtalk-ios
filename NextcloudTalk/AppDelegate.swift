@@ -35,14 +35,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate, PKPushRegistryDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         NCNetworkReachability.shared.startMonitoring()
 
-        #if DEBUG && targetEnvironment(simulator)
+        #if targetEnvironment(simulator)
         // HLV: simulator-only hook for store screenshots (HLV_OPEN_ROOM=<token>)
-        if let token = ProcessInfo.processInfo.environment["HLV_OPEN_ROOM"] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
-                if let comps = NSURLComponents(string: "hlvtalk://open-conversation?server=https://nex.xemthem.link&user=reviewer&withRoomToken=\(token)") {
-                    NCUserInterfaceController.sharedInstance().presentChatForURL(comps)
-                }
-            }
+        let hlvFile = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("hlv_screen.txt")
+        NSLog("HLVSHOT file %@", hlvFile.path)
+        if let screen = (try? String(contentsOf: hlvFile, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines), !screen.isEmpty {
+            try? FileManager.default.removeItem(at: hlvFile)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { AppDelegate.hlvShowScreen(screen) }
         }
         #endif
 
@@ -581,3 +580,52 @@ class AppDelegate: UIResponder, UIApplicationDelegate, PKPushRegistryDelegate {
         NCSettingsController.sharedInstance().connectDisconnectedExternalSignalingControllers()
     }
 }
+
+#if targetEnvironment(simulator)
+// HLV: simulator-only helper to open specific screens for App Store screenshots.
+// Usage: SIMCTL_CHILD_HLV_SCREEN=<chat:TOKEN|info:TOKEN|call:TOKEN|new|settings> xcrun simctl launch booted vip.hailua.talk
+extension AppDelegate {
+    static func hlvTopViewController() -> UIViewController? {
+        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first { $0.isKeyWindow } }.first
+        var top = window?.rootViewController
+        while let presented = top?.presentedViewController { top = presented }
+        return top
+    }
+
+    static func hlvShowScreen(_ screen: String) {
+        NSLog("HLVSHOT %@ state=%d", screen, NCConnectionController.shared.appState.rawValue)
+        guard NCConnectionController.shared.appState == .ready else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { hlvShowScreen(screen) }
+            return
+        }
+        if !screen.hasPrefix("!") {
+            NCSettingsController.sharedInstance().getUserProfile(forAccountId: NCDatabaseManager.sharedInstance().activeAccount().accountId) { _ in
+                DispatchQueue.main.async { hlvShowScreen("!" + screen) }
+            }
+            return
+        }
+        let parts = screen.dropFirst().split(separator: ":", maxSplits: 1).map(String.init)
+        let account = NCDatabaseManager.sharedInstance().activeAccount()
+        let token = parts.count > 1 ? parts[1] : ""
+        switch parts[0] {
+        case "chat":
+            NotificationCenter.default.post(name: .NCURLWantsToOpenConversation, object: nil, userInfo: ["accountId": account.accountId, "withRoomToken": token])
+        case "info":
+            if let room = NCDatabaseManager.sharedInstance().room(withToken: token, forAccountId: account.accountId) {
+                let vc = RoomInfoUIViewFactory.create(room: room, showDestructiveActions: true)
+                hlvTopViewController()?.present(NCNavigationController(rootViewController: vc), animated: false)
+            }
+        case "call":
+            NCRoomsManager.shared.startCall(withToken: token, withAccountId: account.accountId, withVideo: true, enabledAtStart: true, asInitiator: true, silently: true, recordingConsent: false, withVoiceChatMode: false)
+        case "new":
+            hlvTopViewController()?.present(NCNavigationController(rootViewController: NewRoomTableViewController(account: account)), animated: false)
+        case "create":
+            hlvTopViewController()?.present(NCNavigationController(rootViewController: RoomCreationTableViewController(account: account)), animated: false)
+        case "settings":
+            NCUserInterfaceController.sharedInstance().presentSettingsViewController()
+        default:
+            break
+        }
+    }
+}
+#endif
