@@ -623,9 +623,75 @@ extension AppDelegate {
             hlvTopViewController()?.present(NCNavigationController(rootViewController: RoomCreationTableViewController(account: account)), animated: false)
         case "settings":
             NCUserInterfaceController.sharedInstance().presentSettingsViewController()
+        case "tour":
+            hlvTour(token: token, account: account)
         default:
             break
         }
+    }
+
+    // Scripted walkthrough of the main user flow (for the App Review screen recording)
+    static func hlvTour(token: String, account: TalkAccount) {
+        var t = 0.0
+        func at(_ delay: Double, _ block: @escaping () -> Void) {
+            t += delay
+            DispatchQueue.main.asyncAfter(deadline: .now() + t, execute: block)
+        }
+        let ui = NCUserInterfaceController.sharedInstance()
+        // 1. Login screen (server is preconfigured)
+        at(2) {
+            let auth = AuthenticationViewController(serverUrl: domain)
+            hlvTopViewController()?.present(auth, animated: true)
+        }
+        at(8) { hlvTopViewController()?.dismiss(animated: true) }
+        // 2. Open group conversation and send a message
+        at(3) {
+            NotificationCenter.default.post(name: .NCURLWantsToOpenConversation, object: nil, userInfo: ["accountId": account.accountId, "withRoomToken": token])
+        }
+        let msg = "Chào cả nhà, tối nay họp lúc 8h nhé 👋"
+        at(5) { NCRoomsManager.shared.chatViewController?.textView.becomeFirstResponder() }
+        for ch in msg {
+            at(0.09) {
+                guard let chat = NCRoomsManager.shared.chatViewController else { return }
+                chat.textView.text = (chat.textView.text ?? "") + String(ch)
+            }
+        }
+        at(1.5) {
+            guard let chat = NCRoomsManager.shared.chatViewController else { return }
+            chat.sendCurrentMessage(silently: false)
+            chat.textView.text = ""
+            chat.textView.resignFirstResponder()
+        }
+        // 3. Conversation info (participants, notifications, moderation)
+        at(4) {
+            if let room = NCDatabaseManager.sharedInstance().room(withToken: token, forAccountId: account.accountId) {
+                let vc = RoomInfoUIViewFactory.create(room: room, showDestructiveActions: true)
+                hlvTopViewController()?.present(NCNavigationController(rootViewController: vc), animated: true)
+            }
+        }
+        at(7) { hlvTopViewController()?.dismiss(animated: true) }
+        // 4. Video call
+        at(2) {
+            NCRoomsManager.shared.startCall(withToken: token, withAccountId: account.accountId, withVideo: true, enabledAtStart: true, asInitiator: true, silently: true, recordingConsent: false, withVoiceChatMode: false)
+        }
+        at(10) { NCRoomsManager.shared.callViewController?.hangup(forAll: false) }
+        // 5. Back to the list, start a new conversation / create a group
+        at(4) { ui.popToConversationsList() }
+        at(2) { hlvTopViewController()?.present(NCNavigationController(rootViewController: NewRoomTableViewController(account: account)), animated: true) }
+        at(5) {
+            (hlvTopViewController() as? UINavigationController)?.pushViewController(RoomCreationTableViewController(account: account), animated: true)
+        }
+        at(5) { hlvTopViewController()?.dismiss(animated: true) }
+        // 6. Settings / profile
+        at(2) { ui.presentSettingsViewController() }
+        at(4) {
+            if let nav = hlvTopViewController() as? UINavigationController, let table = nav.topViewController as? UITableViewController {
+                let tv = table.tableView!
+                UIView.animate(withDuration: 4) { tv.contentOffset = CGPoint(x: 0, y: max(0, tv.contentSize.height - tv.bounds.height + tv.adjustedContentInset.bottom)) }
+            }
+        }
+        at(6) { hlvTopViewController()?.dismiss(animated: true) }
+        at(2) { NSLog("HLVSHOT tour done") }
     }
 }
 #endif
